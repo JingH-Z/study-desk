@@ -1,0 +1,7 @@
+.tools
+node_modules
+dist
+src-tauri/target
+test-results
+package-lock.json
+src-tauri/Cargo.lock
