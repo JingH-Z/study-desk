@@ -10,7 +10,12 @@ import {
   Database,
   AlertTriangle,
   CalendarDays,
+  Settings,
 } from 'lucide-react';
+import { useAppearance } from './hooks/useAppearance';
+import { AppearanceBackground } from './components/AppearanceBackground';
+import { AppearancePage } from './pages/Appearance';
+import type { Theme } from './lib/appearance';
 import { useStudy } from './hooks/useStudy';
 import { useClock } from './hooks/useClock';
 import { Dashboard } from './pages/Dashboard';
@@ -20,11 +25,13 @@ import { CourseEditor } from './features/CourseEditor';
 import { EditorModal } from './features/Editor';
 import { Modal } from './components/Modal';
 import type { Editor, Task } from './types';
-type Theme = 'system' | 'light' | 'dark';
 export default function App() {
+  const appearance = useAppearance();
   const study = useStudy(),
     now = useClock();
-  const [page, setPage] = useState<'dashboard' | 'courses' | 'timetable'>('dashboard');
+  const [page, setPage] = useState<'dashboard' | 'courses' | 'timetable' | 'appearance'>(
+    'dashboard',
+  );
   const [timetableDate, setTimetableDate] = useState<string>();
   const [editor, setEditor] = useState<Editor | null>(null);
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
@@ -63,6 +70,7 @@ export default function App() {
   };
   return (
     <div className="app-shell">
+      <AppearanceBackground settings={appearance.settings} />
       <aside className="sidebar">
         <div className="brand">
           <span className="brand-icon">
@@ -107,6 +115,14 @@ export default function App() {
             <br />
             都有自己的意义。
           </div>
+          <button
+            className={`settings-button ${page === 'appearance' ? 'active' : ''}`}
+            aria-current={page === 'appearance' ? 'page' : undefined}
+            onClick={() => setPage('appearance')}
+          >
+            <Settings size={16} />
+            设置 / 外观
+          </button>
           <button className="storage-button" onClick={() => setStorage(true)}>
             <Database size={15} /> 数据保存在本机
             <span className="status-dot" />
@@ -131,7 +147,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          <span className="version">STUDY DESK / 0.3.1</span>
+          <span className="version">STUDY DESK / 0.4.1</span>
         </div>
       </aside>
       <main className={page === 'timetable' ? 'timetable-main' : undefined}>
@@ -152,7 +168,9 @@ export default function App() {
             自动备份未完成：{study.data.backup_warning}。当前数据库仍可使用。
           </div>
         )}
-        {study.data ? (
+        {page === 'appearance' ? (
+          <AppearancePage appearance={appearance} theme={theme} onTheme={setTheme} />
+        ) : study.data ? (
           page === 'dashboard' ? (
             <Dashboard
               data={study.data}

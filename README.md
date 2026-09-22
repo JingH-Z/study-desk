@@ -7,7 +7,7 @@
 本次构建的安装程序：
 
 ```text
-src-tauri\target\release\bundle\nsis\Study Desk_0.3.1_x64-setup.exe
+src-tauri\target\release\bundle\nsis\Study Desk_0.4.1_x64-setup.exe
 ```
 
 独立可执行文件：`src-tauri\target\release\study-desk.exe`。目标机器需要 Microsoft Edge WebView2；安装程序会处理缺少运行时的情况。日常学习数据不在 EXE 或源代码目录内。
@@ -20,6 +20,7 @@ src-tauri\target\release\bundle\nsis\Study Desk_0.3.1_x64-setup.exe
 - 任务：近 7 天指今天起至第 7 天到期的未完成任务；长期任务可置顶，不受截止日期限制，持续显示在概览顶部。任务行图钉或编辑表单均可设置/取消；完成后隐藏、恢复后保留置顶。概览任务面板位于主栏首位，加宽并增大行高。逾期任务保留独立提醒。
 - 考试：新增、编辑、删除、日期、备注；仪表盘与课程内展示；历史考试可展开查看。
 - 数据：SQLite 事务、外键级联删除、版本化迁移；每日启动备份，最多保留 7 份自动备份。
+- 外观：侧栏「设置 / 外观」可导入本地背景、调整背景可见度与四种显示方式、统一调整所有非背景元素的不透明度，并可选择系统字体或导入自定义字体，自动保存并支持恢复默认。详见 [外观验收说明](docs/APPEARANCE_ACCEPTANCE.md)。
 - 体验：浅色、深色和跟随系统主题；键盘焦点、原生 modal 焦点约束、Escape 关闭、必填与时间验证、删除确认、错误反馈。
 
 ## 开发环境

@@ -1,4 +1,6 @@
+mod appearance;
 mod db;
+use tauri_plugin_dialog::DialogExt;
 mod timetable;
 use std::sync::Mutex;
 use tauri::{Manager, State};
@@ -69,9 +71,57 @@ fn set_exception(
         d.set_exception_with_location(entry_ids, day, kind, segments, location)
     })
 }
+#[tauri::command]
+fn get_appearance(state: State<'_, Store>) -> Result<appearance::Appearance, String> {
+    access(state, |d| d.appearance())
+}
+#[tauri::command]
+fn save_appearance(
+    state: State<'_, Store>,
+    options: appearance::AppearanceOptions,
+) -> Result<appearance::Appearance, String> {
+    access(state, |d| d.save_appearance(options))
+}
+#[tauri::command]
+fn remove_appearance_asset(
+    state: State<'_, Store>,
+    kind: String,
+) -> Result<appearance::Appearance, String> {
+    access(state, |d| d.remove_appearance_asset(&kind))
+}
+#[tauri::command]
+fn reset_appearance(state: State<'_, Store>) -> Result<appearance::Appearance, String> {
+    access(state, |d| d.reset_appearance())
+}
+#[tauri::command]
+async fn choose_appearance_asset(
+    app: tauri::AppHandle,
+    kind: String,
+) -> Result<Option<appearance::Appearance>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (title, extensions): (&str, &[&str]) = match kind.as_str() {
+            "background" => ("选择背景图片", &["jpg", "jpeg", "png", "webp"]),
+            "font" => ("导入自定义字体", &["ttf", "otf", "woff", "woff2"]),
+            _ => return Err("未知外观资源类型".into()),
+        };
+        let picker = app
+            .dialog()
+            .file()
+            .set_title(title)
+            .add_filter(title, extensions);
+        let Some(file) = picker.blocking_pick_file() else {
+            return Ok(None);
+        };
+        let path = file.into_path().map_err(db::err)?;
+        access(app.state(), |d| d.import_appearance_asset(&path, &kind)).map(Some)
+    })
+    .await
+    .map_err(db::err)?
+}
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let result = app
                 .path()
@@ -85,6 +135,11 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            get_appearance,
+            save_appearance,
+            choose_appearance_asset,
+            remove_appearance_asset,
+            reset_appearance,
             snapshot,
             save_course,
             save_course_plan,

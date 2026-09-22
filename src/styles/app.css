@@ -3,7 +3,7 @@
   --font-sans: 'Segoe UI', 'Microsoft YaHei', system-ui, sans-serif;
 }
 :root {
-  font-family: var(--font-sans);
+  font-family: var(--app-font, var(--font-sans));
   font-size: 14px;
   color: #303342;
   background: #f7f8fa;

@@ -129,7 +129,7 @@ impl Database {
         let version: u32 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(err)?;
-        if version > 4 {
+        if version > 6 {
             return Err("数据库由更新版本创建，请升级 Study Desk 后再打开。".into());
         }
         let backup_warning = if existed {
@@ -161,6 +161,18 @@ impl Database {
         if version < 4 {
             let tx = conn.transaction().map_err(err)?;
             tx.execute_batch(include_str!("../migrations/004_pinned_tasks.sql"))
+                .map_err(err)?;
+            tx.commit().map_err(err)?;
+        }
+        if version < 5 {
+            let tx = conn.transaction().map_err(err)?;
+            tx.execute_batch(include_str!("../migrations/005_appearance.sql"))
+                .map_err(err)?;
+            tx.commit().map_err(err)?;
+        }
+        if version < 6 {
+            let tx = conn.transaction().map_err(err)?;
+            tx.execute_batch(include_str!("../migrations/006_content_opacity.sql"))
                 .map_err(err)?;
             tx.commit().map_err(err)?;
         }
@@ -592,14 +604,14 @@ mod tests {
     fn newer_schema_is_not_downgraded() {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::open(dir.path()).unwrap();
-        db.conn.execute_batch("PRAGMA user_version=5").unwrap();
+        db.conn.execute_batch("PRAGMA user_version=7").unwrap();
         drop(db);
         assert!(Database::open(dir.path()).is_err());
         let conn = Connection::open(dir.path().join("study-desk.sqlite3")).unwrap();
         assert_eq!(
             conn.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))
                 .unwrap(),
-            5
+            7
         );
     }
 }
