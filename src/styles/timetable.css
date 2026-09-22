@@ -174,7 +174,7 @@ main.timetable-main {
   overflow: auto;
   flex: 1;
   min-height: 0;
-  background: var(--surface);
+  background: transparent;
   border: 1px solid var(--border);
   border-radius: 6px;
   isolation: isolate;
@@ -189,7 +189,7 @@ main.timetable-main {
   position: sticky;
   top: 0;
   z-index: 5;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) var(--card-opacity, 100%), transparent);
   border-bottom: 1px solid var(--border);
 }
 .time-head {
@@ -199,7 +199,7 @@ main.timetable-main {
   color: var(--muted);
   position: sticky;
   left: 0;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) var(--card-opacity, 100%), transparent);
   z-index: 6;
 }
 .day-heading {
@@ -237,7 +237,7 @@ main.timetable-main {
   position: sticky;
   left: 0;
   z-index: 4;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) var(--card-opacity, 100%), transparent);
   height: 100%;
   border-right: 1px solid var(--border);
 }
@@ -280,10 +280,14 @@ main.timetable-main {
   position: relative;
   border-right: 1px solid var(--border);
   height: 100%;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) var(--card-opacity, 100%), transparent);
 }
 .day-column.is-today {
-  background: color-mix(in srgb, var(--accent) 3%, var(--surface));
+  background: color-mix(
+    in srgb,
+    var(--accent) 3%,
+    color-mix(in srgb, var(--surface) var(--card-opacity, 100%), transparent)
+  );
 }
 .empty-time {
   position: absolute;

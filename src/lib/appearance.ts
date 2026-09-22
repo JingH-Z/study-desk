@@ -2,7 +2,7 @@ export type Theme = 'system' | 'light' | 'dark';
 export type BackgroundFit = 'cover' | 'contain' | 'stretch' | 'center';
 export interface AppearanceOptions {
   background_visibility: number;
-  content_opacity: number;
+  card_opacity: number;
   background_fit: BackgroundFit;
   font_mode: 'system' | 'builtin' | 'custom';
   font_family: string;
@@ -29,7 +29,7 @@ export function backgroundFit(fit: BackgroundFit): 'cover' | 'contain' | 'fill' 
 }
 export const optionsOf = (a: Appearance): AppearanceOptions => ({
   background_visibility: a.background_visibility,
-  content_opacity: a.content_opacity,
+  card_opacity: a.card_opacity,
   background_fit: a.background_fit,
   font_mode: a.font_mode,
   font_family: a.font_family,

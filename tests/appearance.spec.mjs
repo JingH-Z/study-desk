@@ -87,10 +87,26 @@ test('native picker, assets, live preview, fonts, fallback and safe reset', asyn
     await expect(page.locator('.app-shell')).toHaveCSS('opacity', '1');
   }
   for (const value of [20, 60, 100]) {
-    await page.getByRole('slider', { name: '界面元素不透明度' }).fill(String(value));
-    await expect.poll(async () => (await invoke('get_appearance')).content_opacity).toBe(value);
-    await expect(page.locator('main')).toHaveCSS('opacity', String(value / 100));
-    await expect(page.locator('.sidebar')).toHaveCSS('opacity', String(value / 100));
+    await page.getByRole('slider', { name: '卡片不透明度' }).fill(String(value));
+    await expect.poll(async () => (await invoke('get_appearance')).card_opacity).toBe(value);
+    await expect(page.locator('main')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.sidebar')).toHaveCSS('opacity', '1');
+    await expect(page.locator('.panel').first()).toHaveCSS('opacity', '1');
+    await expect(page.locator('.panel h2').first()).toHaveCSS('opacity', '1');
+    await expect
+      .poll(() =>
+        page
+          .locator('.panel')
+          .first()
+          .evaluate((node) => {
+            const color = getComputedStyle(node).backgroundColor;
+            const modern = color.match(/\/\s*([\d.]+)\s*\)/);
+            if (modern) return Number(modern[1]);
+            const legacy = color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+            return legacy ? Number(legacy[1]) : color === 'transparent' ? 0 : 1;
+          }),
+      )
+      .toBe(value / 100);
     await expect(page.locator('.app-background img')).toHaveCSS('opacity', '1');
   }
   for (const [fit, css] of [

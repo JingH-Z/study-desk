@@ -118,24 +118,24 @@ export function AppearancePage({
                 </label>
                 <label className="visibility-label">
                   <span>
-                    界面元素不透明度 <output>{s.content_opacity}%</output>
+                    卡片不透明度 <output>{s.card_opacity}%</output>
                   </span>
                   <input
-                    aria-label="界面元素不透明度"
+                    aria-label="卡片不透明度"
                     type="range"
                     min={20}
                     max={100}
                     step={1}
                     disabled={a.busy}
-                    value={s.content_opacity}
-                    onChange={(e) => a.update({ content_opacity: Number(e.target.value) })}
+                    value={s.card_opacity}
+                    onChange={(e) => a.update({ card_opacity: Number(e.target.value) })}
                   />
                   <span className="range-labels">
                     <small>20% · 最透明</small>
                     <small>100% · 完全不透明</small>
                   </span>
                   <small className="hint">
-                    统一作用于侧栏、卡片、课表、按钮、表单与弹窗，不改变背景图片。
+                    只改变卡片和课表底板；文字、图标及侧边栏始终保持完全不透明。
                   </small>
                 </label>
                 <label>

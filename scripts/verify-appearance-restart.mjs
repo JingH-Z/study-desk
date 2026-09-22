@@ -40,14 +40,14 @@ try {
     const appearance = await invoke('save_appearance', {
       options: {
         background_visibility: imported.background_visibility,
-        content_opacity: 60,
+        card_opacity: 60,
         background_fit: imported.background_fit,
         font_mode: imported.font_mode,
         font_family: imported.font_family,
       },
     });
     assert.equal(appearance.font_mode, 'custom');
-    assert.equal(appearance.content_opacity, 60);
+    assert.equal(appearance.card_opacity, 60);
     assert.ok(appearance.background_file);
     await writeFile(record, JSON.stringify({ appearance, business: await invoke('snapshot') }));
     await rename(source, source + '.moved');
@@ -60,21 +60,25 @@ try {
         document.documentElement.style.getPropertyValue('--app-font').includes('Study Desk Custom'),
     );
     assert.deepEqual(await invoke('get_appearance'), before.appearance);
-    await page.waitForFunction(
-      () =>
-        Math.abs(Number(getComputedStyle(document.querySelector('main')).opacity) - 0.6) < 0.001,
-    );
+    await page.waitForFunction(() => {
+      const color = getComputedStyle(document.querySelector('.panel')).backgroundColor;
+      const modern = color.match(/\/\s*([\d.]+)\s*\)/);
+      if (modern) return Math.abs(Number(modern[1]) - 0.6) < 0.001;
+      const legacy = color.match(/rgba\([^,]+,[^,]+,[^,]+,\s*([\d.]+)\)/);
+      return legacy ? Math.abs(Number(legacy[1]) - 0.6) < 0.001 : false;
+    });
     assert.equal(
-      await page.locator('main').evaluate((node) => getComputedStyle(node).opacity),
-      '0.6',
+      await page.locator('.sidebar').evaluate((node) => getComputedStyle(node).opacity),
+      '1',
     );
+    assert.equal(await page.locator('main').evaluate((node) => getComputedStyle(node).opacity), '1');
     assert.deepEqual(await invoke('snapshot'), before.business);
     await invoke('remove_appearance_asset', { kind: 'font' });
     await exec('python', ['tests/appearance-state.py', 'restore']);
     await rename(source + '.moved', source);
     await page.reload();
     console.log(
-      'PASS: release restart keeps background/content opacity/custom font and business data; original appearance restored.',
+      'PASS: release restart keeps background/card opacity/custom font and business data; original appearance restored.',
     );
   }
 } finally {

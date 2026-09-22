@@ -36,10 +36,10 @@ export function useAppearance() {
   }, []);
   useEffect(() => {
     document.documentElement.style.setProperty(
-      '--content-opacity',
-      String((settings?.content_opacity ?? 100) / 100),
+      '--card-opacity',
+      `${settings?.card_opacity ?? 100}%`,
     );
-  }, [settings?.content_opacity]);
+  }, [settings?.card_opacity]);
   function flush(): Promise<void> {
     if (writing.current) return writing.current;
     setSaving(true);

@@ -147,7 +147,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          <span className="version">STUDY DESK / 0.4.1</span>
+          <span className="version">STUDY DESK / 0.4.2</span>
         </div>
       </aside>
       <main className={page === 'timetable' ? 'timetable-main' : undefined}>

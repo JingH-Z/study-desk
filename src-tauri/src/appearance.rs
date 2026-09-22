@@ -12,7 +12,7 @@ const MAX_FILE: u64 = 32 * 1024 * 1024;
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct AppearanceOptions {
     pub background_visibility: u8,
-    pub content_opacity: u8,
+    pub card_opacity: u8,
     pub background_fit: String,
     pub font_mode: String,
     pub font_family: String,
@@ -75,8 +75,8 @@ impl Database {
         }
     }
     pub fn appearance(&self) -> Result<Appearance> {
-        let mut a = self.conn.query_row("SELECT background_image_path,background_image_name,background_visibility,background_fit,background_position,font_mode,font_family,custom_font_path,custom_font_name,content_opacity FROM app_settings WHERE id=1", [], |r| Ok(Appearance {
-            options: AppearanceOptions { background_visibility: r.get(2)?, content_opacity: r.get(9)?, background_fit: r.get(3)?, font_mode: r.get(5)?, font_family: r.get(6)? },
+        let mut a = self.conn.query_row("SELECT background_image_path,background_image_name,background_visibility,background_fit,background_position,font_mode,font_family,custom_font_path,custom_font_name,card_opacity FROM app_settings WHERE id=1", [], |r| Ok(Appearance {
+            options: AppearanceOptions { background_visibility: r.get(2)?, card_opacity: r.get(9)?, background_fit: r.get(3)?, font_mode: r.get(5)?, font_family: r.get(6)? },
             background_image_path: r.get(0)?, background_image_name: r.get(1)?, background_position: r.get(4)?, custom_font_path: r.get(7)?, custom_font_name: r.get(8)?, background_file: None, font_file: None, warning: None,
         })).map_err(err)?;
         let mut warnings = vec![];
@@ -102,7 +102,7 @@ impl Database {
     }
     pub fn save_appearance(&self, options: AppearanceOptions) -> Result<Appearance> {
         if options.background_visibility > 100
-            || !(20..=100).contains(&options.content_opacity)
+            || !(20..=100).contains(&options.card_opacity)
             || !["cover", "contain", "stretch", "center"].contains(&options.background_fit.as_str())
         {
             return Err("背景显示设置无效".into());
@@ -120,7 +120,7 @@ impl Database {
         if !valid_font {
             return Err("字体设置无效，请先导入自定义字体或选择系统字体。".into());
         }
-        self.conn.execute("UPDATE app_settings SET background_visibility=?,content_opacity=?,background_fit=?,font_mode=?,font_family=? WHERE id=1", params![options.background_visibility,options.content_opacity,options.background_fit,options.font_mode,options.font_family]).map_err(err)?;
+        self.conn.execute("UPDATE app_settings SET background_visibility=?,card_opacity=?,background_fit=?,font_mode=?,font_family=? WHERE id=1", params![options.background_visibility,options.card_opacity,options.background_fit,options.font_mode,options.font_family]).map_err(err)?;
         self.appearance()
     }
     pub fn import_appearance_asset(&self, source: &Path, kind: &str) -> Result<Appearance> {
@@ -264,7 +264,7 @@ impl Database {
     }
     pub fn reset_appearance(&self) -> Result<Appearance> {
         let old = self.appearance()?;
-        self.conn.execute("UPDATE app_settings SET background_image_path=NULL,background_image_name=NULL,background_visibility=40,content_opacity=100,background_fit='cover',background_position='center',font_mode='system',font_family='system',custom_font_path=NULL,custom_font_name=NULL WHERE id=1", []).map_err(err)?;
+        self.conn.execute("UPDATE app_settings SET background_image_path=NULL,background_image_name=NULL,background_visibility=40,card_opacity=100,background_fit='cover',background_position='center',font_mode='system',font_family='system',custom_font_path=NULL,custom_font_name=NULL WHERE id=1", []).map_err(err)?;
         self.remove_owned_asset(old.background_image_path.as_deref(), "backgrounds");
         self.remove_owned_asset(old.custom_font_path.as_deref(), "fonts");
         self.appearance()
@@ -343,7 +343,7 @@ mod tests {
         let reset = db.reset_appearance().unwrap();
         assert!(reset.background_image_path.is_none());
         assert_eq!(reset.options.font_mode, "system");
-        assert_eq!(reset.options.content_opacity, 100);
+        assert_eq!(reset.options.card_opacity, 100);
         assert_eq!(
             serde_json::to_value(db.snapshot().unwrap()).unwrap(),
             business
@@ -374,7 +374,7 @@ mod tests {
         options.background_visibility = 101;
         assert!(db.save_appearance(options).is_err());
         let mut options = original.clone();
-        options.content_opacity = 19;
+        options.card_opacity = 19;
         assert!(db.save_appearance(options).is_err());
         let mut options = original.clone();
         options.font_mode = "custom".into();

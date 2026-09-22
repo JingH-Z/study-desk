@@ -50,11 +50,13 @@
 .sidebar {
   z-index: 8;
 }
-.sidebar,
-main,
-.modal {
-  opacity: var(--content-opacity, 1);
-  transition: opacity 0.12s ease;
+.clock-banner,
+.summary-card,
+.panel,
+.course-card,
+.preview-card {
+  background: color-mix(in srgb, var(--surface) var(--card-opacity, 100%), transparent);
+  transition: background-color 0.12s ease;
 }
 .settings-button {
   display: flex;
