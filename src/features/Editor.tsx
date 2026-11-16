@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Modal } from '../components/Modal';
-import { taskLabels, type Editor } from '../types';
+import { taskLabels, type Editor, type TaskType } from '../types';
 type Props = {
   editor: Exclude<Editor, { kind: 'course' }>;
   busy: boolean;
@@ -12,7 +12,9 @@ export function EditorModal({ editor, busy, serverError, onClose, onSave }: Prop
   const v = editor.value;
   const [name, setName] = useState(v ? ('title' in v ? v.title : v.name) : '');
   const [type, setType] = useState(
-    editor.kind === 'task' ? (editor.value?.type ?? 'review') : 'review',
+    editor.kind === 'task'
+      ? (editor.value?.type ?? editor.taskType ?? (editor.courseId ? 'review' : 'other'))
+      : 'review',
   );
   const [due, setDue] = useState(
     editor.kind === 'task' ? (editor.value?.due_date ?? '') : (editor.value?.exam_date ?? ''),
@@ -22,6 +24,7 @@ export function EditorModal({ editor, busy, serverError, onClose, onSave }: Prop
   const [pinned, setPinned] = useState(
     editor.kind === 'task' ? (editor.value?.pinned ?? false) : false,
   );
+  const standalone = editor.kind === 'task' && !editor.courseId;
   async function submit(e: FormEvent) {
     e.preventDefault();
     setError('');
@@ -29,11 +32,15 @@ export function EditorModal({ editor, busy, serverError, onClose, onSave }: Prop
       setError('请填写名称');
       return;
     }
+    if (standalone && !due) {
+      setError('课程外任务必须填写截止日期');
+      return;
+    }
     const payload =
       editor.kind === 'task'
         ? {
             id: v?.id ?? null,
-            course_id: editor.courseId,
+            course_id: editor.courseId ?? null,
             title: name.trim(),
             type,
             due_date: due || null,
@@ -71,22 +78,33 @@ export function EditorModal({ editor, busy, serverError, onClose, onSave }: Prop
             {editor.kind === 'task' && (
               <label>
                 任务类型
-                <select value={type} onChange={(e) => setType(e.target.value as typeof type)}>
-                  {Object.entries(taskLabels).map(([key, label]) => (
-                    <option value={key} key={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
+                {standalone ? (
+                  <span className="read-only-field">课程外任务</span>
+                ) : (
+                  <select value={type} onChange={(e) => setType(e.target.value as TaskType)}>
+                    {(['homework', 'review', 'exam_prep'] as TaskType[]).map((key) => (
+                      <option value={key} key={key}>
+                        {taskLabels[key]}
+                      </option>
+                    ))}
+                    {editor.value?.type === 'other' && (
+                      <option value="other">其他（旧任务）</option>
+                    )}
+                  </select>
+                )}
               </label>
             )}
             <label>
-              {editor.kind === 'task' ? '截止日期（可选）' : '考试日期 *'}
+              {editor.kind === 'task'
+                ? standalone
+                  ? '截止日期 *'
+                  : '截止日期（可选）'
+                : '考试日期 *'}
               <input
                 type="date"
                 min="1900-01-01"
                 max="9999-12-31"
-                required={editor.kind === 'exam'}
+                required={editor.kind === 'exam' || standalone}
                 value={due}
                 onChange={(e) => setDue(e.target.value)}
               />
@@ -101,7 +119,7 @@ export function EditorModal({ editor, busy, serverError, onClose, onSave }: Prop
                 onChange={(e) => setPinned(e.target.checked)}
               />
               <span>
-                置顶任务<small>适合长期规划：不受截止日期限制，持续显示在概览顶部。</small>
+                重点任务<small>适合长期规划：保留醒目标记，但仍按截止日期排序。</small>
               </span>
             </label>
           )}

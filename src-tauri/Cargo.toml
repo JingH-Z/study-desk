@@ -1,6 +1,6 @@
 [package]
 name = "study-desk"
-version = "0.4.2"
+version = "0.5.0"
 description = "A calm local study planner"
 edition = "2021"
 

@@ -7,7 +7,7 @@
 本次构建的安装程序：
 
 ```text
-src-tauri\target\release\bundle\nsis\Study Desk_0.4.2_x64-setup.exe
+src-tauri\target\release\bundle\nsis\Study Desk_0.5.0_x64-setup.exe
 ```
 
 独立可执行文件：`src-tauri\target\release\study-desk.exe`。目标机器需要 Microsoft Edge WebView2；安装程序会处理缺少运行时的情况。日常学习数据不在 EXE 或源代码目录内。
@@ -145,7 +145,8 @@ npm run test:ui
 
 测试通过 WebView2 CDP 操作真实页面与 Rust/SQLite。`desktop.spec.mjs` 回归课程/任务/考试；`timetable.spec.mjs` 验证一次录入多条每周安排、长期编辑保留单日时间/地点调整、14 个小节预填、三重冲突、取消/恢复、补课/普通日程，以及 1080/900/768 高度的双主题真实渲染。测试使用唯一前缀，只清理本轮创建的记录，不清空用户数据库。截图与高度测量位于 `test-results/`。
 
-任务置顶升级使用 `004_pinned_tasks.sql`，保留所有原有数据，新增 `pinned` 默认关闭。
+任务置顶升级使用 `004_pinned_tasks.sql`；课程外任务升级使用
+`008_standalone_tasks.sql`，将课程关联改为可选并保留全部原有课程任务。课程外任务必须填写截止日期。
 
 课表验收记录：[紧凑课表与课程录入验收](docs/COMPACT_TIMETABLE_ACCEPTANCE.md)。早期 v2 记录仅反映历史版本。
 

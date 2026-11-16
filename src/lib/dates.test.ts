@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
-import { daysUntil, sortTasks, dateKey, upcomingTasks } from './dates';
+import { daysUntil, sortTasks, dateKey } from './dates';
 import type { Task } from '../types';
 
-describe('upcoming tasks and long-term pins', () => {
+describe('all-task chronological ordering', () => {
   const task = (id: string, due_date: string | null, pinned = false, completed = false): Task => ({
     id,
     course_id: 'course',
@@ -14,45 +14,22 @@ describe('upcoming tasks and long-term pins', () => {
     created_at: id,
     completed_at: null,
   });
-  const now = new Date(2026, 8, 21, 23, 59);
-  it('includes today through day six, excludes day seven, overdue and undated unpinned tasks', () => {
+  it('keeps overdue, distant and undated tasks instead of applying a seven-day window', () => {
     const tasks = [
       task('today', '2026-09-21'),
-      task('six', '2026-09-27'),
-      task('seven', '2026-09-28'),
+      task('distant', '2027-09-28'),
       task('past', '2026-09-20'),
       task('undated', null),
     ];
-    expect(upcomingTasks(tasks, now).map((t) => t.id)).toEqual(['today', 'six']);
+    expect(sortTasks(tasks).map((t) => t.id)).toEqual(['past', 'today', 'distant', 'undated']);
   });
-  it('puts pins first regardless of deadline, excludes completed pins and removes unpinned distant tasks', () => {
+  it('pinning never breaks deadline ordering', () => {
     const tasks = [
       task('today', '2026-09-21'),
       task('future', '2027-01-01', true),
-      task('undated', null, true),
       task('past', '2026-09-20', true),
-      task('done', '2027-01-01', true, true),
     ];
-    expect(upcomingTasks(tasks, now).map((t) => t.id)).toEqual([
-      'past',
-      'future',
-      'undated',
-      'today',
-    ]);
-    expect(
-      upcomingTasks(
-        tasks.map((t) => ({ ...t, pinned: false })),
-        now,
-      ).map((t) => t.id),
-    ).toEqual(['today']);
-  });
-  it('handles the seven-day window across month and year boundaries', () => {
-    expect(
-      upcomingTasks(
-        [task('included', '2027-01-04'), task('excluded', '2027-01-05')],
-        new Date(2026, 11, 29),
-      ).map((t) => t.id),
-    ).toEqual(['included']);
+    expect(sortTasks(tasks).map((t) => t.id)).toEqual(['past', 'today', 'future']);
   });
 });
 describe('calendar days', () => {

@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { BookOpen, ChevronDown, Clock3, GraduationCap, Pencil, Plus, Trash2 } from 'lucide-react';
-import type { Course, Editor, Exam, Snapshot, Task } from '../types';
-import { weekdays } from '../types';
+import type { Course, Editor, Exam, Snapshot, Task, TaskType } from '../types';
+import { taskLabels, weekdays } from '../types';
 import { nextClass, sortCourses } from '../lib/timetable/occurrences';
 import { slotLabel } from '../lib/timetable/config';
 import { classLabel, dateKey, daysUntil, shortDate, sortTasks } from '../lib/dates';
 import { TaskRow } from '../components/TaskRow';
 export type DeleteTarget = { kind: 'course' | 'task' | 'exam'; id: string; name: string };
+const taskTypes: TaskType[] = ['homework', 'review', 'exam_prep'];
 type Props = {
   data: Snapshot;
   now: Date;
@@ -203,30 +204,72 @@ function CourseCard({
           </div>
           <div className="section-heading">
             <h3>
-              学习任务 <span className="count">{active.length}</span>
+              课程待办 <span className="count">{active.length}</span>
             </h3>
-            <button
-              className="text-button"
-              onClick={() => onEdit({ kind: 'task', courseId: course.id })}
-            >
-              <Plus size={15} /> 添加任务
-            </button>
+            <span className="section-hint">作业、复习和考试准备分别管理</span>
           </div>
-          {active.length ? (
-            active.map((t) => (
-              <TaskRow
-                key={t.id}
-                task={t}
-                now={now}
-                busy={busy}
-                onComplete={onComplete}
-                onPin={onPin}
-                onEdit={(t) => onEdit({ kind: 'task', courseId: course.id, value: t })}
-                onDelete={(t) => onDelete({ kind: 'task', id: t.id, name: t.title })}
-              />
-            ))
-          ) : (
-            <div className="inline-empty">没有待办任务。做得不错，休息一下吧。</div>
+          <div className="course-task-board">
+            {taskTypes.map((taskType) => {
+              const typedTasks = active.filter((task) => task.type === taskType);
+              return (
+                <section className="course-task-lane" key={taskType}>
+                  <div className="course-task-lane-heading">
+                    <div>
+                      <h4>{taskLabels[taskType]}</h4>
+                      <span>{typedTasks.length} 项待办</span>
+                    </div>
+                    <button
+                      className="icon-button"
+                      aria-label={`添加${taskLabels[taskType]}`}
+                      onClick={() => onEdit({ kind: 'task', courseId: course.id, taskType })}
+                    >
+                      <Plus size={16} />
+                    </button>
+                  </div>
+                  <div className="course-task-lane-list">
+                    {typedTasks.length ? (
+                      typedTasks.map((task) => (
+                        <TaskRow
+                          key={task.id}
+                          task={task}
+                          now={now}
+                          busy={busy}
+                          onComplete={onComplete}
+                          onPin={onPin}
+                          onEdit={(value) => onEdit({ kind: 'task', courseId: course.id, value })}
+                          onDelete={(value) =>
+                            onDelete({ kind: 'task', id: value.id, name: value.title })
+                          }
+                        />
+                      ))
+                    ) : (
+                      <div className="inline-empty">暂无{taskLabels[taskType]}</div>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+          {active.some((task) => task.type === 'other') && (
+            <div className="legacy-task-list">
+              <h4>其他旧任务</h4>
+              {active
+                .filter((task) => task.type === 'other')
+                .map((task) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    now={now}
+                    busy={busy}
+                    onComplete={onComplete}
+                    onPin={onPin}
+                    onEdit={(value) => onEdit({ kind: 'task', courseId: course.id, value })}
+                    onDelete={(value) =>
+                      onDelete({ kind: 'task', id: value.id, name: value.title })
+                    }
+                  />
+                ))}
+            </div>
           )}
           {completed.length > 0 && (
             <>

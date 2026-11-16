@@ -17,20 +17,9 @@ export function daysUntil(value: string, now = new Date()): number {
 export function sortTasks(tasks: Task[]): Task[] {
   return [...tasks].sort(
     (a, b) =>
-      Number(!!b.pinned) - Number(!!a.pinned) ||
       (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999') ||
-      a.created_at.localeCompare(b.created_at),
-  );
-}
-export function upcomingTasks(tasks: Task[], now = new Date()): Task[] {
-  return sortTasks(
-    tasks.filter((task) => {
-      if (task.completed) return false;
-      if (task.pinned) return true;
-      if (!task.due_date) return false;
-      const days = daysUntil(task.due_date, now);
-      return days >= 0 && days < 7;
-    }),
+      a.created_at.localeCompare(b.created_at) ||
+      a.id.localeCompare(b.id),
   );
 }
 export function classLabel(value: Date | null, now = new Date()): string {

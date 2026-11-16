@@ -573,6 +573,19 @@ h1 {
   color: var(--muted);
   line-height: 1.7;
 }
+.task-scroll-list {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent;
+}
+.dashboard-task-scroll {
+  max-height: 520px;
+  border-top: 1px solid var(--border);
+}
+.dashboard-task-scroll > .task-row:first-child,
+.dashboard-overdue-group + .task-row {
+  border-top: 0;
+}
 .upcoming-task-panel .empty-state {
   min-height: 260px;
 }
@@ -609,6 +622,103 @@ h1 {
   display: flex;
   align-items: center;
   gap: 6px;
+  border-top: 1px solid var(--border);
+}
+.overdue-panel {
+  margin-bottom: 20px;
+  border-color: color-mix(in srgb, var(--danger) 30%, var(--border));
+}
+.overdue-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 17px 20px;
+  text-align: left;
+  color: var(--danger);
+}
+.overdue-toggle span {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.overdue-toggle strong {
+  font-size: 12px;
+  font-weight: 600;
+}
+.overdue-toggle small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.overdue-toggle.compact-toggle {
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--danger) 5%, transparent);
+}
+.overdue-task-list {
+  max-height: 360px;
+  border-top: 1px solid var(--border);
+}
+.standalone-label {
+  color: var(--accent);
+}
+.task-board {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.task-lane {
+  min-width: 0;
+}
+.task-lane-heading {
+  min-height: 75px;
+  padding: 16px 18px 13px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.task-lane-heading h2 {
+  font-size: 13px;
+  font-weight: 600;
+}
+.task-lane-heading p {
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+.task-lane .task-scroll-list {
+  height: 350px;
+}
+.task-lane .task-row {
+  min-height: 75px;
+  padding: 14px 16px;
+}
+.task-lane .inline-empty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.completed-panel {
+  margin-top: 20px;
+}
+.legacy-all-task-list {
+  margin-top: 20px;
+}
+.legacy-all-task-list .task-scroll-list {
+  max-height: 350px;
+}
+.completed-list-toggle {
+  width: 100%;
+  padding: 16px 20px;
+}
+.completed-task-list {
+  max-height: 380px;
   border-top: 1px solid var(--border);
 }
 .is-completed .task-title {
@@ -969,6 +1079,79 @@ h1 {
   align-items: center;
   gap: 7px;
 }
+.section-hint {
+  font-size: 10px;
+  color: var(--muted);
+}
+.course-task-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.course-task-lane {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  overflow: hidden;
+}
+.course-task-lane-heading {
+  min-height: 58px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.course-task-lane-heading h4,
+.legacy-task-list h4 {
+  font-size: 11px;
+  font-weight: 600;
+}
+.course-task-lane-heading span {
+  display: block;
+  margin-top: 3px;
+  font-size: 9px;
+  color: var(--muted);
+}
+.course-task-lane-list {
+  max-height: 310px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.course-task-lane-list .task-row {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  padding: 12px;
+}
+.course-task-lane-list .task-body {
+  flex-basis: calc(100% - 34px);
+}
+.course-task-lane-list .icon-button {
+  margin-left: 27px;
+}
+.course-task-lane-list .icon-button + .icon-button {
+  margin-left: -7px;
+}
+.legacy-task-list {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+.read-only-field {
+  min-height: 37px;
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--muted);
+  background: var(--hover);
+  font-size: 12px;
+  font-weight: 400;
+}
 .course-content .task-row {
   padding: 13px 0;
   gap: 11px;
@@ -1275,6 +1458,15 @@ h1 {
   }
   .local-badge {
     display: none;
+  }
+  .task-board {
+    grid-template-columns: 1fr;
+  }
+  .task-lane .task-scroll-list {
+    height: 310px;
+  }
+  .course-task-board {
+    grid-template-columns: 1fr;
   }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -65,7 +65,12 @@ test('真实桌面：课程、任务、考试、主题与数据库闭环', async
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await card.locator('.course-toggle').click();
   async function addTask(title, date, type = 'review') {
-    await card.getByRole('button', { name: '添加任务', exact: true }).click();
+    const addLabels = {
+      review: '添加课后复习',
+      homework: '添加作业',
+      exam_prep: '添加考试准备',
+    };
+    await card.getByRole('button', { name: addLabels[type], exact: true }).click();
     await page.getByLabel('任务名称').fill(title);
     await page.getByLabel('任务类型').selectOption(type);
     if (date) await page.getByLabel('截止日期（可选）').fill(date);
@@ -74,7 +79,7 @@ test('真实桌面：课程、任务、考试、主题与数据库闭环', async
   }
   await addTask('整理课堂笔记', day(0));
   await addTask('完成习题', day(-1), 'homework');
-  await addTask('拓展阅读', null, 'other');
+  await addTask('拓展阅读', null, 'exam_prep');
   await expect(card.locator('.task-title').first()).toHaveText('完成习题');
   await expect(card.locator('.overdue')).toContainText('已逾期');
   await card.getByRole('button', { name: '编辑任务 整理课堂笔记', exact: true }).click();

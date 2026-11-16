@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   CalendarDays,
   Settings,
+  ListTodo,
 } from 'lucide-react';
 import { useAppearance } from './hooks/useAppearance';
 import { AppearanceBackground } from './components/AppearanceBackground';
@@ -21,6 +22,7 @@ import { useClock } from './hooks/useClock';
 import { Dashboard } from './pages/Dashboard';
 import { Courses, type DeleteTarget } from './pages/Courses';
 import { Timetable } from './pages/Timetable';
+import { Tasks } from './pages/Tasks';
 import { CourseEditor } from './features/CourseEditor';
 import { EditorModal } from './features/Editor';
 import { Modal } from './components/Modal';
@@ -29,7 +31,7 @@ export default function App() {
   const appearance = useAppearance();
   const study = useStudy(),
     now = useClock();
-  const [page, setPage] = useState<'dashboard' | 'courses' | 'timetable' | 'appearance'>(
+  const [page, setPage] = useState<'dashboard' | 'courses' | 'tasks' | 'timetable' | 'appearance'>(
     'dashboard',
   );
   const [timetableDate, setTimetableDate] = useState<string>();
@@ -91,6 +93,18 @@ export default function App() {
             <LayoutDashboard size={18} /> 学习概览
           </button>
           <button
+            aria-current={page === 'tasks' ? 'page' : undefined}
+            className={page === 'tasks' ? 'active' : ''}
+            onClick={() => setPage('tasks')}
+          >
+            <ListTodo size={18} /> 任务清单
+            {study.data && (
+              <span className="nav-count">
+                {study.data.tasks.filter((task) => !task.completed).length}
+              </span>
+            )}
+          </button>
+          <button
             aria-current={page === 'courses' ? 'page' : undefined}
             className={page === 'courses' ? 'active' : ''}
             onClick={() => setPage('courses')}
@@ -147,7 +161,7 @@ export default function App() {
               </button>
             ))}
           </div>
-          <span className="version">STUDY DESK / 0.4.2</span>
+          <span className="version">STUDY DESK / 0.5.0</span>
         </div>
       </aside>
       <main className={page === 'timetable' ? 'timetable-main' : undefined}>
@@ -178,7 +192,7 @@ export default function App() {
               busy={study.busy}
               onComplete={complete}
               onPin={pin}
-              onCourses={() => setPage('courses')}
+              onTasks={() => setPage('tasks')}
               onTimetable={() => setPage('timetable')}
             />
           ) : page === 'courses' ? (
@@ -193,6 +207,16 @@ export default function App() {
               onSchedule={(id) => {
                 setEditor({ kind: 'course', value: study.data?.courses.find((c) => c.id === id) });
               }}
+            />
+          ) : page === 'tasks' ? (
+            <Tasks
+              data={study.data}
+              now={now}
+              busy={study.busy}
+              onEdit={setEditor}
+              onDelete={setDeleting}
+              onComplete={complete}
+              onPin={pin}
             />
           ) : (
             <Timetable

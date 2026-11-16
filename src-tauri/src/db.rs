@@ -45,7 +45,7 @@ pub struct Task {
     #[serde(default)]
     pub pinned: bool,
     pub id: Option<String>,
-    pub course_id: String,
+    pub course_id: Option<String>,
     pub title: String,
     #[serde(rename = "type")]
     pub kind: String,
@@ -129,7 +129,7 @@ impl Database {
         let version: u32 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .map_err(err)?;
-        if version > 7 {
+        if version > 8 {
             return Err("数据库由更新版本创建，请升级 Study Desk 后再打开。".into());
         }
         let backup_warning = if existed {
@@ -179,6 +179,12 @@ impl Database {
         if version < 7 {
             let tx = conn.transaction().map_err(err)?;
             tx.execute_batch(include_str!("../migrations/007_card_opacity.sql"))
+                .map_err(err)?;
+            tx.commit().map_err(err)?;
+        }
+        if version < 8 {
+            let tx = conn.transaction().map_err(err)?;
+            tx.execute_batch(include_str!("../migrations/008_standalone_tasks.sql"))
                 .map_err(err)?;
             tx.commit().map_err(err)?;
         }
@@ -266,12 +272,27 @@ impl Database {
         if let Some(d) = &t.due_date {
             date(d)?;
         }
+        if t.course_id.is_none() {
+            if t.kind != "other" {
+                return Err("课程外任务类型无效".into());
+            }
+            if t.due_date.is_none() {
+                return Err("课程外任务必须填写截止日期".into());
+            }
+        }
         if let Some(task_id) = t.id {
             let n = self
                 .conn
                 .execute(
-                    "UPDATE tasks SET title=?,type=?,due_date=?,pinned=? WHERE id=? AND course_id=?",
-                    params![t.title.trim(), t.kind, t.due_date, t.pinned, task_id, t.course_id],
+                    "UPDATE tasks SET course_id=?,title=?,type=?,due_date=?,pinned=? WHERE id=?",
+                    params![
+                        t.course_id,
+                        t.title.trim(),
+                        t.kind,
+                        t.due_date,
+                        t.pinned,
+                        task_id
+                    ],
                 )
                 .map_err(err)?;
             if n == 0 {
@@ -428,7 +449,7 @@ mod tests {
         db.save_task(Task {
             pinned: false,
             id: None,
-            course_id: cid.clone(),
+            course_id: Some(cid.clone()),
             title: "练习".into(),
             kind: "homework".into(),
             due_date: Some("2026-09-20".into()),
@@ -472,7 +493,7 @@ mod tests {
         db.save_task(Task {
             pinned: false,
             id: None,
-            course_id: cid.clone(),
+            course_id: Some(cid.clone()),
             title: "级联删除任务".into(),
             kind: "review".into(),
             due_date: None,
@@ -633,7 +654,7 @@ mod tests {
             db.conn
                 .query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))
                 .unwrap(),
-            7
+            8
         );
         assert!(db
             .conn
@@ -641,17 +662,67 @@ mod tests {
             .is_err());
     }
     #[test]
+    fn standalone_tasks_require_a_deadline_and_survive_course_deletion() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut db = Database::open(dir.path()).unwrap();
+        db.save_course(course()).unwrap();
+        let cid = db.snapshot().unwrap().courses[0].id.clone().unwrap();
+        db.save_task(Task {
+            pinned: false,
+            id: None,
+            course_id: None,
+            title: "办理报名".into(),
+            kind: "other".into(),
+            due_date: Some("2026-12-01".into()),
+            completed: false,
+            created_at: String::new(),
+            completed_at: None,
+        })
+        .unwrap();
+        assert!(db
+            .save_task(Task {
+                pinned: false,
+                id: None,
+                course_id: None,
+                title: "无日期".into(),
+                kind: "other".into(),
+                due_date: None,
+                completed: false,
+                created_at: String::new(),
+                completed_at: None,
+            })
+            .is_err());
+        assert!(db
+            .save_task(Task {
+                pinned: false,
+                id: None,
+                course_id: None,
+                title: "错误分类".into(),
+                kind: "homework".into(),
+                due_date: Some("2026-12-02".into()),
+                completed: false,
+                created_at: String::new(),
+                completed_at: None,
+            })
+            .is_err());
+        db.delete("course", &cid).unwrap();
+        let tasks = db.snapshot().unwrap().tasks;
+        assert_eq!(tasks.len(), 1);
+        assert_eq!(tasks[0].course_id, None);
+        assert_eq!(tasks[0].title, "办理报名");
+    }
+    #[test]
     fn newer_schema_is_not_downgraded() {
         let dir = tempfile::tempdir().unwrap();
         let db = Database::open(dir.path()).unwrap();
-        db.conn.execute_batch("PRAGMA user_version=8").unwrap();
+        db.conn.execute_batch("PRAGMA user_version=9").unwrap();
         drop(db);
         assert!(Database::open(dir.path()).is_err());
         let conn = Connection::open(dir.path().join("study-desk.sqlite3")).unwrap();
         assert_eq!(
             conn.query_row("PRAGMA user_version", [], |r| r.get::<_, u32>(0))
                 .unwrap(),
-            8
+            9
         );
     }
 }

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { nextClass, sortCourses, occurrences, occurrenceTime } from '../lib/timetable/occurrences';
 import {
   ArrowRight,
@@ -5,10 +6,11 @@ import {
   CalendarDays,
   CheckCheck,
   Clock3,
+  ChevronDown,
   GraduationCap,
 } from 'lucide-react';
 import type { Snapshot, Task } from '../types';
-import { classLabel, dateKey, daysUntil, shortDate, upcomingTasks } from '../lib/dates';
+import { classLabel, dateKey, daysUntil, shortDate, sortTasks } from '../lib/dates';
 import { Calendar } from '../components/Calendar';
 import { TaskRow } from '../components/TaskRow';
 export function Dashboard({
@@ -17,7 +19,7 @@ export function Dashboard({
   busy,
   onComplete,
   onPin,
-  onCourses,
+  onTasks,
   onTimetable,
 }: {
   data: Snapshot;
@@ -25,17 +27,19 @@ export function Dashboard({
   busy: boolean;
   onComplete: (task: Task) => void;
   onPin: (task: Task) => void;
-  onCourses: () => void;
+  onTasks: () => void;
   onTimetable: () => void;
 }) {
+  const [showOverdue, setShowOverdue] = useState(false);
   const today = dateKey(now),
-    active = data.tasks.filter((t) => !t.completed),
-    due = upcomingTasks(data.tasks, now);
+    active = sortTasks(data.tasks.filter((t) => !t.completed)),
+    overdue = active.filter((task) => task.due_date && daysUntil(task.due_date, now) < 0),
+    timeline = active.filter((task) => !task.due_date || daysUntil(task.due_date, now) >= 0);
   const exams = data.exams
     .filter((e) => e.exam_date >= today)
     .sort((a, b) => a.exam_date.localeCompare(b.exam_date));
   const nearest = sortCourses(data.courses, data, now).find((c) => nextClass(c.id, data, now));
-  const course = (id: string) => data.courses.find((c) => c.id === id);
+  const course = (id: string | null) => data.courses.find((c) => c.id === id);
   const marked = new Set([
     ...active.flatMap((t) => (t.due_date ? [t.due_date] : [])),
     ...data.exams.map((e) => e.exam_date),
@@ -131,43 +135,64 @@ export function Dashboard({
           <section className="panel upcoming-task-panel">
             <div className="panel-heading">
               <h2>
-                近 7 天任务 <span className="count">{due.length}</span>
+                全部待办 <span className="count">{active.length}</span>
               </h2>
-              <button className="text-button" onClick={onCourses}>
-                管理任务 <ArrowRight size={15} />
+              <button className="text-button" onClick={onTasks}>
+                打开任务清单 <ArrowRight size={15} />
               </button>
             </div>
-            <p className="task-panel-hint">
-              今天起 7 天内到期 · 置顶任务持续显示，不受截止日期限制
-            </p>
-            {due.length ? (
-              due.map((t) => (
-                <TaskRow
-                  key={t.id}
-                  task={t}
-                  course={course(t.course_id)}
-                  now={now}
-                  busy={busy}
-                  onComplete={onComplete}
-                  onPin={onPin}
-                />
-              ))
-            ) : (
-              <div className="empty-state compact">
-                <CheckCheck size={30} />
-                <h3>这周，留一点从容</h3>
-                <p>近 7 天暂无待办。也可以置顶长期任务，提前安排。</p>
-                <button className="text-button" onClick={onCourses}>
-                  去课程安排下一步 <ArrowRight size={14} />
-                </button>
-              </div>
-            )}
-            {active.some((t) => !t.pinned && t.due_date && t.due_date < today) && (
-              <button className="overdue-note" onClick={onCourses}>
-                另有 {active.filter((t) => !t.pinned && t.due_date && t.due_date < today).length}{' '}
-                项逾期任务，前往课程查看 <ArrowRight size={14} />
-              </button>
-            )}
+            <p className="task-panel-hint">所有任务按截止日期排列 · 列表可滚动查看</p>
+            <div className="dashboard-task-scroll task-scroll-list">
+              {overdue.length > 0 && (
+                <div className="dashboard-overdue-group">
+                  <button
+                    className="overdue-toggle compact-toggle"
+                    aria-expanded={showOverdue}
+                    onClick={() => setShowOverdue((value) => !value)}
+                  >
+                    <span>
+                      <strong>逾期任务</strong>
+                      <small>{overdue.length} 项 · 点击查看具体任务</small>
+                    </span>
+                    <ChevronDown size={17} className={showOverdue ? 'rotated' : ''} />
+                  </button>
+                  {showOverdue &&
+                    overdue.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        course={course(task.course_id)}
+                        now={now}
+                        busy={busy}
+                        onComplete={onComplete}
+                        onPin={onPin}
+                      />
+                    ))}
+                </div>
+              )}
+              {timeline.length ? (
+                timeline.map((task) => (
+                  <TaskRow
+                    key={task.id}
+                    task={task}
+                    course={course(task.course_id)}
+                    now={now}
+                    busy={busy}
+                    onComplete={onComplete}
+                    onPin={onPin}
+                  />
+                ))
+              ) : overdue.length === 0 ? (
+                <div className="empty-state compact">
+                  <CheckCheck size={30} />
+                  <h3>待办已经清空</h3>
+                  <p>新增课程任务或课程外任务，继续安排下一步。</p>
+                  <button className="text-button" onClick={onTasks}>
+                    去添加任务 <ArrowRight size={14} />
+                  </button>
+                </div>
+              ) : null}
+            </div>
           </section>
           <section className="panel">
             <div className="panel-heading">

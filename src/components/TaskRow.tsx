@@ -48,7 +48,8 @@ export function TaskRow({
               {course.name}
             </span>
           )}
-          <span>{taskLabels[task.type]}</span>
+          {!task.course_id && <span className="standalone-label">课程外任务</span>}
+          {task.course_id && <span>{taskLabels[task.type]}</span>}
           {task.due_date && (
             <span className={overdue ? 'overdue' : ''}>
               {overdue ? '已逾期 · ' : ''}
@@ -59,8 +60,8 @@ export function TaskRow({
       </div>
       <button
         className={`icon-button pin-button ${task.pinned ? 'active' : ''}`}
-        title={task.pinned ? '取消置顶' : '置顶：在概览持续显示'}
-        aria-label={`${task.pinned ? '取消置顶' : '置顶'}任务 ${task.title}`}
+        title={task.pinned ? '取消重点标记' : '标记为重点任务'}
+        aria-label={`${task.pinned ? '取消重点标记' : '标记重点'}任务 ${task.title}`}
         aria-pressed={task.pinned}
         disabled={busy}
         onClick={() => onPin(task)}

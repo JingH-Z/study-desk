@@ -9,7 +9,7 @@ export type TaskType = 'review' | 'homework' | 'exam_prep' | 'other';
 export interface Task {
   pinned: boolean;
   id: string;
-  course_id: string;
+  course_id: string | null;
   title: string;
   type: TaskType;
   due_date: string | null;
@@ -98,5 +98,5 @@ export const taskLabels: Record<TaskType, string> = {
 export const weekdays = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
 export type Editor =
   | { kind: 'course'; value?: Course }
-  | { kind: 'task'; courseId: string; value?: Task }
+  | { kind: 'task'; courseId?: string; taskType?: TaskType; value?: Task }
   | { kind: 'exam'; courseId: string; value?: Exam };
